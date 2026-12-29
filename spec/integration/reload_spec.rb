@@ -41,7 +41,7 @@ RSpec.describe "Engine reload", :reload do
       Rails.application.reload_routes!
       unit = RegionalUnit.create!(name: "North")
       roles = Accounting::Models::Decorators
-      [roles::AccountingEntity, roles::AccountingReference, roles::AccountingAmountReference, roles::AccountingAttachable, roles::AccountingStatementConsumer].each do |role|
+      [roles::AccountingEntity, roles::AccountingReference, roles::AccountingAmountReference, roles::AccountingAttachable, roles::AccountingAttachmentTarget, roles::AccountingStatementConsumer].each do |role|
         matches = role.registered_classes.select { |klass| klass.name == "RegionalUnit" }
         expect(matches).to eq([RegionalUnit])
       end
@@ -52,6 +52,10 @@ RSpec.describe "Engine reload", :reload do
       receipt.credit(account("capital"), 5)
       receipt.save!
       attachment = unit.accounting_attachments.create!
+      link = debit.accounting_attachments.create!(target: unit)
+      expect(unit.accounting_amounts_through_attachments).to contain_exactly(debit)
+      expect(debit.accounting_attached_regional_units).to contain_exactly(unit)
+      expect(link.reload.target_instance).to eq(unit)
       statement = unit.accounting_statements.create!(book: book, data: {total: 5})
       expect(unit.deliveries.count([unit.id, :received_statement, statement.id])).to eq(1)
       expect(unit.deliveries.count([unit.id, :statement, statement.id])).to eq(1)
@@ -64,6 +68,7 @@ RSpec.describe "Engine reload", :reload do
         "/consumers/regional_units/#{unit.id}/statements" => [statement.id],
         "/references/regional_units/#{unit.id}/receipts" => [receipt.id],
         "/amount_references/regional_units/#{unit.id}/amounts" => [debit.id],
+        "/attachment_targets/regional_units/#{unit.id}/attachments" => [link.id],
         "/attachables/regional_units/#{unit.id}/attachments" => [attachment.id]
       }.each do |path, ids|
         result = client.get(path)

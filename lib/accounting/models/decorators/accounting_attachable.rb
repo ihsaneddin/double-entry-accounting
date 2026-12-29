@@ -79,13 +79,32 @@ module Accounting
       end
 
       module ClassMethods
+        def attachment_owners_relation_name_on_target
+          :"accounting_#{name.delete_prefix("Accounting::").underscore.tr("/", "_").pluralize}_through_attachments"
+        end
+
         def setup_accounting_attachable_relation_hook(&block)
           instance_exec(&block) if block_given?
         end
 
         private
 
+        def define_attachment_target_relation(klass)
+          relation = klass.attachment_targets_relation_name_on_owner
+          return if reflect_on_association(relation)
+
+          options = ::Accounting::Models::Extensions::RestrictRemoval.options(
+            through: :accounting_attachments, source: :target, source_type: klass.base_class.name
+          )
+          has_many relation, -> { merge(klass.all).distinct }, **options
+        end
+
         def define_owned_attachment_relations
+          owner = self
+          ::Accounting::Models::Decorators::AccountingAttachmentTarget.registered_classes.each do |target|
+            define_attachment_target_relation(target)
+            target.setup_accounting_attachment_target_relation_hook { define_attachment_owner_relation(owner) } if name
+          end
           ::Accounting::Models::Decorators::Attachment::Object.registered_classes.each do |klass|
             define_owned_attachment_relation(klass)
           end

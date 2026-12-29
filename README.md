@@ -300,7 +300,7 @@ A new Book uses its owner's configured parent when it has no explicit parent. A 
 
 A host can select a BookAccount subclass for new participation. Configure `config.models.book.book_account_type` with a class name for all Books, or set `self.book_account_type = "Accounting::ManagedPosition"` on one Book subclass. Validation uses the existing Book and Account pair when present. A new candidate stays unsaved until the Entry writes its amounts. A change in the default class never creates a second position for an existing pair. To prepare a position before the first Entry, use `book.book_accounts.create!(account: cash)`. That collection uses the Book's selected subclass. Rails can construct a base join through `book.accounts << cash` or `cash.books << book`. A Book that requires a specialized position rejects an incompatible join.
 
-The five roles supply `build_accounting_book`, `build_accounting_entry`, `build_accounting_amount`, `build_accounting_statement` and `build_accounting_attachment`. The standard builders return unsaved records. Build a referenced Amount with `build_accounting_amount(entry: entry, **attributes)` to include it in the complete movement. A host can choose a specialization through its generated association. Pass the attributes hash to `build` so the model sees explicit choices before it resolves defaults. On a new Book or Entry the model uses the participant already assigned at construction. An explicit Book or Book ID wins over the reference default, which wins over the configured engine default. Changing the reference later does not rewrite the movement.
+The six roles supply `build_accounting_book`, `build_accounting_entry`, `build_accounting_amount`, `build_accounting_statement`, `build_accounting_attachment` and `build_accounting_target_attachment`. The standard builders return unsaved records. Build a referenced Amount with `build_accounting_amount(entry: entry, **attributes)` to include it in the complete movement. A host can choose a specialization through its generated association. Pass the attributes hash to `build` so the model sees explicit choices before it resolves defaults. On a new Book or Entry the model uses the participant already assigned at construction. An explicit Book or Book ID wins over the reference default, which wins over the configured engine default. Changing the reference later does not rewrite the movement.
 
 Save the Book before saving an Entry, including a pending one. Saving a Book, Account, or reference leaves independently prepared Entries, Statements and positions unsaved. For example, closing a Book with a prepared sale leaves that sale in memory. An explicit save of the sale checks the closing and the proposed BookAccounts. Entry saves its own Amounts as a unit. Nested attachments follow their owner.
 
@@ -333,9 +333,9 @@ receipt = contribution.build_accounting_entry(description: "Cash received")
 
 Here the host supplies the Receipt subclass, the department and the `record_receipt` handler. Explicit attributes override the configured builder defaults. Building does not post the movement. Saving a posted Entry still requires a balanced set of amounts.
 
-Use `accounting_book_callback`, `accounting_entry_callback`, `accounting_amount_callback`, `accounting_statement_callback` or `accounting_attachment_callback` for a rule that runs during the model lifecycle, such as validation. The participant's event handlers run after commit. The shared event vocabulary includes `created`, `updated`, `saved` and `destroyed`. A Book rejects destruction before any paths are removed, so its subscribers never receive a successful destruction event. A successful creation publishes both `created` and `saved`. A rollback publishes neither.
+Use `accounting_book_callback`, `accounting_entry_callback`, `accounting_amount_callback`, `accounting_statement_callback`, `accounting_attachment_callback` or `accounting_target_attachment_callback` for a rule that runs during the model lifecycle, such as validation. The participant's event handlers run after commit. The shared event vocabulary includes `created`, `updated`, `saved` and `destroyed`. A Book rejects destruction before any paths are removed, so its subscribers never receive a successful destruction event. A successful creation publishes both `created` and `saved`. A rollback publishes neither.
 
-Each write selects its recipients when saved. A later unsaved reassignment cannot redirect an earlier event. The Plugins payload carries the applicable `accounting_entity`, `accounting_reference`, `accounting_amount_reference`, `accounting_statement_consumer` or `accounting_attachable`. The `object` remains the live model instance. For two updates inside one transaction the live object can already reflect the second update when the first event arrives. Use `event[:changes]` on the Plugins bus for the facts of that save. The [subscriber example](spec/models/ownership_spec.rb) exercises both changes in order.
+Each write selects its recipients when saved. A later unsaved reassignment cannot redirect an earlier event. The Plugins payload carries the applicable `accounting_entity`, `accounting_reference`, `accounting_amount_reference`, `accounting_statement_consumer`, `accounting_attachable` or `accounting_attachment_target`. The `object` remains the live model instance. For two updates inside one transaction the live object can already reflect the second update when the first event arrives. Use `event[:changes]` on the Plugins bus for the facts of that save. The [subscriber example](spec/models/ownership_spec.rb) exercises both changes in order.
 
 | Declaration | Event groups | How the subscriber finds the recipient |
 | --- | --- | --- |
@@ -343,6 +343,7 @@ Each write selects its recipients when saved. A later unsaved reassignment canno
 | `accounting_reference` | Entry, Amount | The Entry's optional reference |
 | `accounting_amount_reference` | Amount | The optional reference of this line alone |
 | `accounting_attachable` | Attachment | The individual Attachment's owner |
+| `accounting_attachment_target` | Attachment | The linked record, if present |
 
 A parent Book can include a child's Entries in a report. That selection leaves the child Book's owner responsible for its events. When one participant supplies both the Book and the reference, its two event declarations apply independently.
 
@@ -358,6 +359,49 @@ Generated collections keep the model family in their name. For example, a host c
 | `accounting_entries_through_books`, `accounting_amounts_through_books` | Movements recorded in the host's directly owned Books, including manual Entries |
 | `accounting_statements` | Statements prepared for this consumer |
 | `accounting_book_accounts_through_books`, `accounting_statements_through_books` | Positions and retained Statements of those Books |
+
+### Linking participants to Entries and Amounts
+
+An Attachment belongs to one owner and can identify one persisted target. The join supports many targets per owner and many owners per target. The owner and target are both polymorphic. `accounting_attachable` supplies the owner side. Declare `accounting_attachment_target` on each kind of related record. A class can participate on either or both sides. Evidence without a target remains valid.
+
+```ruby
+class User < ApplicationRecord
+  accounting_attachment_target metadata: proc { {name: name} }
+end
+
+class Accounting::Debtor < Accounting::Attachment
+  validates :target, presence: true
+end
+
+class Accounting::Approver < Accounting::Attachment
+  validates :target, presence: true
+end
+
+line = entry.debit(receivables, 100, reference: invoice)
+line.accounting_attachment_debtors.build(target: customer)
+line.accounting_attachment_approvers.build(target: approver)
+entry.credit(revenue, 100)
+entry.save!
+
+line.accounting_attached_users
+customer.accounting_target_attachments
+customer.accounting_target_attachment_debtors
+customer.accounting_amounts_through_attachments
+customer.accounting_entries_through_attachments
+Accounting::Attachment.includes(:owner_of_amount, :target_of_user)
+```
+
+Both directions support typed eager loading. When several roles identify the same record, the through reader returns it once. The individual Attachment records preserve the roles. Use the link class to select a role before calculating a balance. For a receivables BookAccount called `position` in an authorized Book, the following query excludes lines the person only approved.
+
+```ruby
+debt = customer.accounting_amounts_through_attachments.merge(Accounting::Debtor.all)
+rows = position.amounts.where(id: debt.select(:id))
+rows.net_movement(normal_side: :debit)
+```
+
+A link identifies a participant. To split a monetary value between parties, record separate Amounts. An Amount reference can still identify the invoice. Assigning a target captures its declared details in `target_metadata`. Use `accounting_target_attachment_callback` for target rules and `events.attachment` for committed changes. The target cannot be destroyed while still linked. To remove a single link, destroy that Attachment through its owner. This preserves the target and any other links.
+
+A reversal carries the Amount reference. The host chooses which roles also apply to a correction. The [participant example](spec/models/attachment_target_spec.rb) carries the debtor through `reverse_into` and leaves the original approval with the original line.
 
 ### Entry and Amount references
 
@@ -454,13 +498,14 @@ The engine also draws these read-only collections and their members. Append `/:i
 | `/consumers/:consumer_type/:consumer_id/statements` | Retained statements for this consumer within host access |
 | `/references/:reference_type/:reference_id/entries` | Entries caused by this reference across Books allowed by the host |
 | `/amount_references/:amount_reference_type/:amount_reference_id/amounts` | Lines directly referencing this participant |
+| `/attachment_targets/:attachment_target_type/:attachment_target_id/attachments` | Links pointing to this participant, independent of its owned attachments |
 | `/attachables/:attachable_type/:attachable_id/attachments` | Evidence belonging to that particular owner. The default presenter exposes only ID and creation time. |
 
 Each role accepts a type or API path from its registered class. The role's `api.finder` receives the identifier. For the Contribution above, `/references/contributions/C100/entries` looks up contribution number C100. Set `api { enabled false }` inside a declaration to disable that role's lookup. The host must restrict the records a caller can read, including references spanning multiple Books.
 
 The host's `default_query_scope` applies alongside the requested Book or participant for both index and show. A mount serving several model families can use `query.klass` to select the applicable restriction. For example, `Accounting::Grape::Base.draw(books: {entries: {show: false}, statements: false})` mounts the Entry list and BookAccount readers without the Entry detail or Statement routes.
 
-A custom `Accounting::Grape::Base.draw` mounts Book readers by default. Select `entities: true`, `references: true`, `amount_references: true`, `consumers: true` or `attachables: true` for the other groups. A host can also mount one group independently. This mount takes its reference from the authenticated actor.
+A custom `Accounting::Grape::Base.draw` mounts Book readers by default. Select `entities: true`, `references: true`, `amount_references: true`, `consumers: true`, `attachment_targets: true` or `attachables: true` for the other groups. A host can also mount one group independently. This mount takes its reference from the authenticated actor.
 
 ```ruby
 mount Accounting::Grape::Reference::Base.draw(namespace: "mine") {
@@ -494,6 +539,8 @@ For the separate Invoice check, point `PAYMENT_CORE_PATH` at a compatible local 
 
 The standard suite uses Sidekiq's test adapter. Run `bin/test --package --redis` separately with `redis-server` on PATH to exercise queue registration, balance refresh and shutdown with embedded Sidekiq. The check starts a disposable Redis instance with TCP disabled.
 
-For hosts already on the earlier 3.0.0 rebuild, add a nullable polymorphic reference with `add_reference :accounting_amounts, :reference, polymorphic: true, type: :bigint` in a host migration before loading this release. Use `:uuid` for UUID participants. Leave historical line references empty unless a source record identifies that exact line. Change Entry reference readers from `accounting_amounts` to `accounting_amounts_through_entries`, including the corresponding subtype readers.
+The refreshed 3.0.0 tags keep the same gem version. Update the locked Git revision. For an existing `accounting_attachments` table without target columns, run `bin/rails generate accounting:attachment_targets` (add `--uuid` for UUID targets) and migrate before enabling target writes. Existing evidence keeps its owner and has no target. Fresh installations already include these columns. Rolling back the migration after links have been written drops their target identities.
+
+For hosts on the earlier 3.0.0 rebuild without Amount references, add a nullable polymorphic reference with `add_reference :accounting_amounts, :reference, polymorphic: true, type: :bigint` in a host migration before loading this release. Use `:uuid` for UUID participants. Leave historical line references empty unless a source record identifies that exact line. Change Entry reference readers from `accounting_amounts` to `accounting_amounts_through_entries`, including the corresponding subtype readers.
 
 The installer targets empty Accounting storage. For an earlier installation, preserve the original history and map each owning unit to a Book, each shared classification to a concrete Account preserving its class and contra flag, and each individual signed occurrence to a debit or credit in a complete Entry. Compare balances, debit and credit totals and retained documents against the original before switching any reader. Import completed movements through their Entry so posting checks run. Keep unfinished records in unposted states. This package performs no historical conversion.

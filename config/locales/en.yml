@@ -14,6 +14,7 @@ en:
         currency_changed: "currency changed. Reload the book and check the amounts"
         owns_accounting_books: "Reassign the accounting books before removing their owner"
         referenced_by_accounting_amounts: "Accounting amounts still reference this record"
+        linked_by_accounting_attachments: "Accounting attachments still refer to this record"
         referenced_by_accounting_entries: "Accounting entries still reference this record"
         consumes_accounting_statements: "A retained statement identifies this consumer"
         statement_retained: "A retained statement cannot be deleted"

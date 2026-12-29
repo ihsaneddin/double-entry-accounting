@@ -15,10 +15,17 @@ module Accounting
       %i[created updated saved destroyed].each do |event_name|
         define_method(event_name) do |event|
           attachment_event_callback(event_name, event[:accounting_attachable], event[:object])
+          target_event_callback(event_name, event[:accounting_attachment_target], event[:object])
         end
       end
 
       protected
+
+      def target_event_callback(callback, target, attachment)
+        return unless target&.accounting_attachment_target?
+
+        target.accounting_attachment_target_config.events.attachment.public_send(callback, attachment)
+      end
 
       def attachment_event_callback(callback, owner, attachment)
         return unless owner&.accounting_attachable?

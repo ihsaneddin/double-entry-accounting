@@ -15,13 +15,33 @@ RSpec.describe "Participant resource selection" do
   let(:other) { CostCentre.create!(name: "South") }
   let(:book) { owner.accounting_book_managed_books.create!(name: "One", currency: "MYR") }
   let(:other_book) { other.accounting_books.create!(name: "Two", currency: "MYR") }
-  let(:grape) { Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, attachables: true) }
+  let(:grape) { Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, attachables: true, attachment_targets: true) }
 
   def each_reader
     [[Accounting::Engine, Accounting.config.api, ".json"], [grape, Accounting.config.grape_api, ""]].each do |app, config, suffix|
       config.authenticate = proc { :reader }
       config.authorize = proc { current_user == :reader }
       yield Rack::MockRequest.new(app), config, suffix
+    end
+  end
+
+  it "scopes target attachment readers independently of the same record as owner" do
+    movement = create(:entry, book: book)
+    link = movement.accounting_attachments.create!(target: owner)
+    other_link = owner.accounting_attachments.create!(target: other)
+    each_reader do |client, config, suffix|
+      path = "/attachment_targets/parties/North/attachments"
+      expect(JSON.parse(client.get(path + suffix).body).pluck("id")).to eq([link.id])
+      expect(client.get("#{path}/#{link.id}#{suffix}").status).to eq(200)
+      expect(client.get("#{path}/#{other_link.id}#{suffix}").status).to eq(404)
+      expect(client.get("/attachment_targets/documents/North/attachments#{suffix}").status).to eq(404)
+      expect(client.get("/attachment_targets/internal_units/#{owner.id}/attachments#{suffix}").status).to eq(404)
+      if suffix.present?
+        expect(client.get(path).status).to eq(200)
+        expect(client.get("#{path}/#{link.id}").status).to eq(200)
+      end
+      config.authorize = proc { false }
+      expect(client.get("#{path}/#{link.id}#{suffix}").status).to eq(404)
     end
   end
 
@@ -151,7 +171,7 @@ RSpec.describe "Participant resource selection" do
     evidence = owner.accounting_attachments.create!
     excluded = owner.accounting_attachments.create!
     selected_book = book
-    api = Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, attachables: true) do
+    api = Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, attachables: true, attachment_targets: true) do
       default_query_scope do |query|
         case
         when query.klass <= Accounting::Entry then query.where(description: "Public sale")

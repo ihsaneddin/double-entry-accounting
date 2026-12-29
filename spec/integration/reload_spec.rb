@@ -3,6 +3,34 @@
 require "rails_helper"
 
 RSpec.describe "Engine reload", :reload do
+  it "uses the host reference metadata on both records across reloads" do
+    2.times do
+      previous = JournalReference
+      Rails.application.reloader.reload!
+      expect(JournalReference).not_to equal(previous)
+      unit = RegionalUnit.create!(name: "North")
+      receipt = unit.build_accounting_entry(book: create(:book))
+      debit = receipt.debit(account("cash"), 5, reference: unit)
+      credit = receipt.credit(account("capital"), 5)
+      receipt.save!
+      unit.update!(name: "South")
+
+      expect(receipt.reload.reference_metadata).to be_a(JournalReference)
+      expect(receipt.reference_metadata.number).to eq(unit.id.to_s)
+      expect(debit.reload.reference_metadata).to be_a(JournalReference)
+      expect(debit.reference_metadata.description).to eq("Receipt")
+      expect([receipt, debit].map { |record| record.reference_metadata.branch }).to eq(%w[North North])
+      expect(credit.reload.reference_metadata).to be_nil
+      [receipt, debit].each do |record|
+        record.reference_metadata.branch = "Closed"
+        expect(record.save).to be(false)
+        expect(record.errors[:metadata]).to be_present
+        expect(record.metadata.errors[:reference_metadata]).to be_present
+        expect(record.reload.reference_metadata.branch).to eq("North")
+      end
+    end
+  end
+
   it "resolves the current participant and fires each accounting effect once after reload" do
     2.times do
       Rails.application.reloader.reload!

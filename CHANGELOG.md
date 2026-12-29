@@ -2,6 +2,8 @@
 
 ## 3.0.0
 
+Entry and Amount share a configurable reference StoreModel with optional number and description. Set `config.models.reference.metadata_base_class` to override the nested type. Existing JSON objects load without migration. Callers that require a Hash should use `reference_metadata&.as_json`.
+
 Use `accounting_attachment_target` to link existing records to multiple Entries and Amounts. Each owner can have multiple targets. Both participants have generated through readers, independent callbacks and scoped Rails and Grape readers. Upgrade existing attachment tables with `accounting:attachment_targets`. Existing evidence and business references are preserved.
 
 Declare `accounting_amount_reference` for a line's own business reference. The direct collection is `accounting_amounts`. Use `accounting_amounts_through_entries` for the lines of a referenced Entry. Existing rebuild hosts need the nullable Amount reference columns described in the README.

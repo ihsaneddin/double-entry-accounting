@@ -5,7 +5,7 @@ require "rails_helper"
 class SaleInvoice < ActiveRecord::Base
   self.table_name = "trade_purchases"
   class_attribute :lines, default: []
-  accounting_reference
+  accounting_reference metadata: proc { {number: number, description: "Invoice"} }
   accounting_amount_reference metadata: proc { {number: number} } do
     events do
       amount do
@@ -20,7 +20,7 @@ end
 
 class PaymentEntry < ActiveRecord::Base
   self.table_name = "trade_receipts"
-  accounting_amount_reference metadata: proc { {receipt: number} }
+  accounting_amount_reference metadata: proc { {number: number, description: "Payment", receipt: number} }
 end
 
 class Accounting::SettlementDebit < Accounting::Amount
@@ -32,6 +32,37 @@ RSpec.describe "Amount references" do
   let(:invoice) { SaleInvoice.create!(number: "S1") }
   let(:payment) { PaymentEntry.create!(number: "P1", id: invoice.id) }
   let(:entry) { order.build_accounting_entry(book: create(:book)) }
+
+  it "reads the same fields on different references without following the source records" do
+    receipt = invoice.build_accounting_entry(book: entry.book)
+    cash = receipt.debit(account("cash"), 25, reference: payment)
+    receipt.credit(account("accounts_receivable"), 25)
+    receipt.save!
+    invoice.update!(number: "S2")
+    payment.update!(number: "P2")
+
+    details = [receipt.reload, cash.reload].map(&:reference_metadata)
+    expect(details).to all(be_a(Accounting::Attributes::Reference))
+    expect(details.map(&:number)).to eq(%w[S1 P1])
+    expect(details.map(&:description)).to eq(%w[Invoice Payment])
+    expect(details.last.as_json.fetch("receipt")).to eq("P1")
+  end
+
+  it "reads existing reference JSON with undeclared fields and no common attributes" do
+    line = entry.debit(account("cash"), 25, reference: payment)
+    entry.credit(account("capital"), 25)
+    entry.save!
+    [entry, line].each do |record|
+      original = {"document" => {"serial" => "A1"}}
+      record.class.where(id: record.id).update_all(
+        ["metadata = jsonb_set(metadata, '{reference_metadata}', ?::jsonb)", original.to_json]
+      )
+      details = record.reload.reference_metadata
+      expect(details.number).to be_nil
+      expect(details.description).to be_nil
+      expect(details.as_json).to include(original)
+    end
+  end
 
   it "keeps the order, the two line references and supporting documents independent" do
     sale = order.build_accounting_entry(book: entry.book)
@@ -55,8 +86,8 @@ RSpec.describe "Amount references" do
     expect(debit.reload.reference).to eq(payment)
     expect(credit.reload.reference).to eq(invoice)
     expect(credit.accounting_attachments.first.owner).to eq(credit)
-    expect(credit.reference_metadata).to eq("number" => "S1")
-    expect(debit.reference_metadata).to eq("receipt" => "P1")
+    expect(credit.reference_metadata.number).to eq("S1")
+    expect(debit.reference_metadata.as_json).to include("receipt" => "P1")
     expect(Accounting::Amount.includes(:reference_of_sale_invoice, :reference_of_payment_entry)
       .find(credit.id).reference_instance).to eq(invoice)
     expect(invoice.destroy).to be(false)
@@ -72,10 +103,10 @@ RSpec.describe "Amount references" do
     entry.save!
     expect(line).to be_persisted
     invoice.update!(number: "S2")
-    expect(Accounting::Amount.find(line.id).reference_metadata).to eq("number" => "S1")
+    expect(Accounting::Amount.find(line.id).reference_metadata.number).to eq("S1")
     line.reference = payment
     entry.save!
-    expect(Accounting::Amount.find(line.id).reference_metadata).to eq("receipt" => "P1")
+    expect(Accounting::Amount.find(line.id).reference_metadata.as_json).to include("receipt" => "P1")
     line.reference = nil
     entry.save!
     expect(Accounting::Amount.find(line.id).reference_metadata).to be_nil

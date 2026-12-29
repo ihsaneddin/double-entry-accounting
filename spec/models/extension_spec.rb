@@ -59,7 +59,7 @@ RSpec.describe "Host extensions" do
     entry.update!(description: "Amendment")
     document.save!
     expect(entry.reload.reference_instance).to eq(centre)
-    expect(entry.metadata.reference_metadata).to eq("project" => "Operations")
+    expect(entry.metadata.reference_metadata.as_json).to include("project" => "Operations")
     expect(document.reload.metadata.owner_metadata).to eq("evidence" => "Operations")
     expect(document.metadata.as_json.fetch("note")).to eq("Approval")
     entry.update!(reference: nil)

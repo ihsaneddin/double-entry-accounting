@@ -52,7 +52,7 @@ RSpec.describe "Book and Entry ownership" do
     receipt.save!
     expect(book.reload.owner).to eq(project)
     expect(receipt.reload.reference).to eq(project)
-    expect(receipt.metadata.reference_metadata).to eq("project" => "Project")
+    expect(receipt.metadata.reference_metadata.as_json).to include("project" => "Project")
     expect(receipt.book).to eq(book)
     expect(statement.reload.book).to eq(book)
     expect(position.reload.book).to eq(book)

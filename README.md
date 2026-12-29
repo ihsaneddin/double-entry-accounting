@@ -409,24 +409,46 @@ An order can identify the whole movement while a payment and invoice identify it
 
 ```ruby
 class Order < ApplicationRecord
-  accounting_reference
+  accounting_reference metadata: proc { {number: number, description: "Order"} }
 end
 
 class SaleInvoice < ApplicationRecord
-  accounting_amount_reference metadata: proc { {number: number} }
+  accounting_amount_reference metadata: proc { {number: number, description: "Invoice"} }
 end
 
 class PaymentEntry < ApplicationRecord
-  accounting_amount_reference
+  accounting_amount_reference metadata: proc { {number: number, description: "Payment"} }
 end
 
 entry = order.build_accounting_entry(book: book)
-entry.debit(cash, 25, reference: payment_entry)
+payment_line = entry.debit(cash, 25, reference: payment_entry)
 entry.credit(receivables, 25, reference: sale_invoice)
 entry.save!
 ```
 
 The order sees both lines through `accounting_amounts_through_entries`. The invoice and payment each see their own line through `accounting_amounts`. Both decorators can be declared on one class. A changed line reference copies its declared metadata to `line.metadata.reference_metadata`. A reversal carries each line reference to its counterpart. Supporting documents remain on their original owners.
+
+Both `entry.reference_metadata` and `payment_line.reference_metadata` use the same StoreModel. The default `Accounting::Attributes::Reference` provides optional string fields `number` and `description`. The reference decorator supplies their values. A later change to the source record leaves the saved details unchanged. Clearing the association clears its details. A manual line without a reference has no reference metadata.
+
+#### Configuring the shared reference type
+
+Declare a host class in a Rails autoload path and configure its name before the accounting models load. Both Entry and Amount use it, including their subclasses that inherit the standard metadata. The outer Entry and Amount metadata classes remain independently configurable.
+
+```ruby
+# app/models/journal_reference.rb
+class JournalReference < Accounting::Attributes::Reference
+  attribute :branch_code, :string
+end
+
+# config/initializers/accounting.rb
+Accounting.setup do |config|
+  config.models.reference.metadata_base_class = "JournalReference"
+end
+```
+
+A participant can now declare `metadata: proc { {number: number, branch_code: branch.code} }` on either reference decorator. Nested validation runs when saving the accounting record. Keep older rows in mind before requiring a new attribute.
+
+Existing reference objects stay in the same JSON column. Use `details.number` for a declared field and `details.as_json` where a caller previously consumed a Hash. Undeclared keys survive serialization. Older payloads missing a declared field return nil for that field. A host presenter can select the fields it publishes without branching on the reference class. The default readers do not expose arbitrary host metadata.
 
 A reference can cause an Entry in another owner's Book. Reading that Entry's Amounts introduces no reference on the Amount. Use the Book or position to choose a currency and period before calculating a balance. A host may already declare a matching scoped association. The corresponding Rails and Grape readers use that association. Scope each exposed collection and configure the host access policy.
 

@@ -66,7 +66,7 @@ module Accounting
     )
 
     before_validation on: :create do
-      self.application ||= reference_metadata&.deep_dup
+      self.application ||= reference_metadata&.as_json
     end
     validates :application, presence: true
     validate on: :update do

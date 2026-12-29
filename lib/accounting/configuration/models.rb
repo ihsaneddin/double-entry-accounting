@@ -65,6 +65,14 @@ module Accounting
         end
       end
 
+      module Reference
+        mattr_accessor :metadata_base_class, default: "Accounting::Attributes::Reference"
+
+        def self.metadata_base_class_constant
+          metadata_base_class.constantize
+        end
+      end
+
       module Entry
         mattr_accessor :posted_states, default: [:posted]
         mattr_accessor :metadata_base_class, default: "Accounting::Attributes::Entry"
@@ -101,6 +109,7 @@ module Accounting
       mattr_accessor :book, default: Book
       mattr_accessor :account, default: Account
       mattr_accessor :book_account, default: BookAccount
+      mattr_accessor :reference, default: Reference
       mattr_accessor :entry, default: Entry
       mattr_accessor :attachment, default: Attachment
       mattr_accessor :amount, default: Amount

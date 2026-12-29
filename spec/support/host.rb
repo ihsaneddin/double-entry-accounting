@@ -192,6 +192,17 @@ root.join("lib/accounting/refund.rb").write(<<~RUBY)
   end
 RUBY
 FileUtils.mkdir_p(root.join("app/models"))
+if ENV["ACCOUNTING_TEST_RELOAD"] == "1"
+  root.join("app/models/journal_reference.rb").write(<<~RUBY)
+    class JournalReference < Accounting::Attributes::Reference
+      attribute :branch, :string
+      validates :branch, exclusion: {in: ["Closed"]}
+    end
+  RUBY
+  Accounting.setup do |config|
+    config.models.reference.metadata_base_class = "JournalReference"
+  end
+end
 root.join("app/models/operating_unit.rb").write(<<~RUBY)
   class OperatingUnit < ActiveRecord::Base
     self.abstract_class = true
@@ -232,7 +243,7 @@ root.join("app/models/operating_unit.rb").write(<<~RUBY)
       end
     end
 
-    accounting_reference do
+    accounting_reference metadata: proc { {number: id, branch: name} } do
       builders do
         entry { |attributes| accounting_entry_receipts.build(attributes) }
       end
@@ -262,7 +273,7 @@ root.join("app/models/operating_unit.rb").write(<<~RUBY)
       end
     end
 
-    accounting_amount_reference
+    accounting_amount_reference metadata: proc { {description: "Receipt", branch: name} }
     accounting_attachment_target
     accounting_attachable do
       events do

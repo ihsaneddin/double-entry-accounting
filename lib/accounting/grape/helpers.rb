@@ -16,6 +16,7 @@ module Accounting
       autoload :Consumers, "accounting/grape/helpers/consumers"
       autoload :AmountReferences, "accounting/grape/helpers/amount_references"
       autoload :Attachables, "accounting/grape/helpers/attachables"
+      autoload :AttachmentTargets, "accounting/grape/helpers/attachment_targets"
 
       def self.included(base)
         base.helpers HelperMethods

@@ -38,6 +38,7 @@ module Accounting
       end
 
       autoload :AccountingEntity, "accounting/models/decorators/accounting_entity"
+      autoload :AccountingAttachmentTarget, "accounting/models/decorators/accounting_attachment_target"
       autoload :AccountingAttachable, "accounting/models/decorators/accounting_attachable"
       autoload :AccountingStatementConsumer, "accounting/models/decorators/accounting_statement_consumer"
       autoload :AccountingAmountReference, "accounting/models/decorators/accounting_amount_reference"

@@ -2,6 +2,8 @@
 
 ## 3.0.0
 
+Use `accounting_attachment_target` to link existing records to multiple Entries and Amounts. Each owner can have multiple targets. Both participants have generated through readers, independent callbacks and scoped Rails and Grape readers. Upgrade existing attachment tables with `accounting:attachment_targets`. Existing evidence and business references are preserved.
+
 Declare `accounting_amount_reference` for a line's own business reference. The direct collection is `accounting_amounts`. Use `accounting_amounts_through_entries` for the lines of a referenced Entry. Existing rebuild hosts need the nullable Amount reference columns described in the README.
 
 Use `accounting_attachments`, `accounting_attachments_attributes=` and `accounting_attachment_callback` on attachment owners. Accounting leaves host file associations and callbacks untouched. Attachment routes and stored records are unchanged.

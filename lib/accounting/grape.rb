@@ -11,6 +11,7 @@ module Accounting
     autoload :Consumer, "accounting/grape/consumer/base"
     autoload :AmountReference, "accounting/grape/amount_reference/base"
     autoload :Attachable, "accounting/grape/attachable/base"
+    autoload :AttachmentTarget, "accounting/grape/attachment_target/base"
     autoload :Resources, "accounting/grape/resources"
   end
 end

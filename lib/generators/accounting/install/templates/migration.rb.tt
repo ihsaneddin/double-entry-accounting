@@ -68,6 +68,8 @@ class CreateAccountingTables < ActiveRecord::Migration[<%= ActiveRecord::VERSION
 
     create_table :accounting_attachments<%= ", id: :uuid" if options[:uuid] %> do |t|
       t.references :owner, null: false, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.references :target, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.check_constraint "(target_type IS NULL) = (target_id IS NULL)", name: "accounting_attachments_target_pair"
       record_fields(t)
     end
 

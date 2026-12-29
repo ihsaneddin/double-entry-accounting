@@ -58,6 +58,11 @@ module Accounting
             default_query_scope(&selection) if selection
           }
         end
+        if opts[:attachment_targets]
+          api.mount AttachmentTarget::Base.draw(opts[:attachment_targets].is_a?(Hash) ? opts[:attachment_targets] : {}) {
+            default_query_scope(&selection) if selection
+          }
+        end
         api
       end
     end

@@ -46,7 +46,7 @@ module Accounting
 
     module ClassMethods
       def ransackable_attributes(actor = nil)
-        super | %w[identifier owner_type created_at]
+        super | %w[identifier owner_type target_type created_at]
       end
 
       def setup(&block)
@@ -65,6 +65,7 @@ module Accounting
 
       included do
         belongs_to :owner, polymorphic: true, inverse_of: :accounting_attachments
+        belongs_to :target, polymorphic: true, optional: true, autosave: false
       end
 
       module ClassMethods
@@ -79,6 +80,10 @@ module Accounting
           end
         end
 
+        def attachment_relation_name_on_target
+          self == base_class ? :accounting_target_attachments : :"accounting_target_attachment_#{attachment_name.to_s.pluralize}"
+        end
+
         def attachment_relation_name_on_owner
           self == base_class ? :accounting_attachments : :"accounting_attachment_#{attachment_name.to_s.pluralize}"
         end
@@ -87,6 +92,9 @@ module Accounting
 
         def define_relations
           attachment_class = self
+          ::Accounting::Models::Decorators::AccountingAttachmentTarget.registered_classes.each do |peer|
+            peer.setup_accounting_attachment_target_relation_hook { define_target_attachment_relation(attachment_class) }
+          end
           ::Accounting::Models::Decorators::AccountingAttachable.registered_classes.each do |peer|
             peer.setup_accounting_attachable_relation_hook { define_owned_attachment_relation(attachment_class) }
           end
@@ -98,7 +106,7 @@ module Accounting
       extend ActiveSupport::Concern
 
       def accounting_event_participants
-        {accounting_attachable: persisted_participant(:owner)}
+        {accounting_attachable: persisted_participant(:owner), accounting_attachment_target: persisted_participant(:target)}
       end
 
       module ClassMethods
@@ -118,9 +126,18 @@ module Accounting
             self.owner_metadata = owner.accounting_attachable_metadata.deep_dup
           end
         end
+        before_validation do
+          next unless will_save_change_to_target_id? || will_save_change_to_target_type?
+          next if target && !target.accounting_attachment_target?
+
+          self.target_metadata = target&.accounting_attachment_target_metadata.deep_dup
+        end
         validates :owner, presence: true
         validate do
           errors.add(:owner, :invalid) if owner && !owner.accounting_attachable?
+          next unless target || target_id || target_type
+
+          errors.add(:target, :invalid) unless target&.accounting_attachment_target? && target.persisted?
         end
         api_resource "accounting", default: true do
           use_api_evaluation true

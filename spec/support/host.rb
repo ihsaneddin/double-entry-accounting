@@ -263,6 +263,7 @@ root.join("app/models/operating_unit.rb").write(<<~RUBY)
     end
 
     accounting_amount_reference
+    accounting_attachment_target
     accounting_attachable do
       events do
         attachment do
@@ -328,6 +329,12 @@ class CostCentre < ActiveRecord::Base
       finder { |key| find_by!(name: key) }
     end
   end
+  accounting_attachment_target do
+    api do
+      path "parties"
+      finder { |key| find_by!(name: key) }
+    end
+  end
   accounting_attachable metadata: proc { {evidence: name} } do
     api do
       path "documents"
@@ -345,6 +352,9 @@ class InternalUnit < ActiveRecord::Base
     api { enabled false }
   end
   accounting_amount_reference do
+    api { enabled false }
+  end
+  accounting_attachment_target do
     api { enabled false }
   end
   accounting_attachable do

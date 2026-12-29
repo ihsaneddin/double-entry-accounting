@@ -8,6 +8,7 @@ module Accounting
       ActiveSupport.on_load(:active_record) do
         roles = [::Accounting::Models::Decorators::AccountingEntity,
                  ::Accounting::Models::Decorators::AccountingAttachable,
+                 ::Accounting::Models::Decorators::AccountingAttachmentTarget,
                  ::Accounting::Models::Decorators::AccountingStatementConsumer,
                  ::Accounting::Models::Decorators::AccountingAmountReference,
                  ::Accounting::Models::Decorators::AccountingReference]

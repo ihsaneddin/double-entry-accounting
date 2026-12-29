@@ -3,7 +3,7 @@
 Accounting::Engine.routes.draw do
   case ::Accounting.config.enabled_api
   when :grape
-    mount ::Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, consumers: true, attachables: true) => "/"
+    mount ::Accounting::Grape::Base.draw(entities: true, references: true, amount_references: true, consumers: true, attachables: true, attachment_targets: true) => "/"
   when :action_controller
     concern :book_readers do
       resources :entries, :book_accounts, :statements, only: %i[index show]
@@ -27,6 +27,10 @@ Accounting::Engine.routes.draw do
     end
     scope "amount_references/:amount_reference_type/:amount_reference_id", as: :amount_reference do
       resources :amounts, only: %i[index show]
+    end
+    scope "attachment_targets/:attachment_target_type/:attachment_target_id",
+          as: :attachment_target, module: :attachment_target do
+      resources :attachments, only: %i[index show]
     end
     scope "attachables/:attachable_type/:attachable_id", as: :attachable do
       resources :attachments, only: %i[index show]

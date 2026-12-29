@@ -9,6 +9,7 @@ module Accounting
       autoload :CurrentConsumer, "accounting/controllers/concerns/current_consumer"
       autoload :CurrentAmountReference, "accounting/controllers/concerns/current_amount_reference"
       autoload :CurrentAttachable, "accounting/controllers/concerns/current_attachable"
+      autoload :CurrentAttachmentTarget, "accounting/controllers/concerns/current_attachment_target"
     end
   end
 end

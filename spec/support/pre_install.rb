@@ -10,7 +10,7 @@ root = Pathname(ENV.fetch("ACCOUNTING_TEST_SOCKET"))
 ENV["DATABASE_URL"] = "postgresql:///postgres?host=#{root}"
 
 class InstallerHost < Rails::Application
-  config.load_defaults 7.0
+  config.load_defaults 8.0
   config.cache_classes = true
   config.eager_load = false
   config.logger = Logger.new(File::NULL)

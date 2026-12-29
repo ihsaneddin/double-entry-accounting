@@ -10,7 +10,7 @@ module Accounting
       rows = if limit_value || offset_value
                rows.reselect(klass.arel_table[Arel.star], *fields)
              else
-               rows.except(:order).reselect(klass.arel_table[Arel.star], *fields)
+               rows.except(:order).reselect(:id, :entry_id, :book_amount, *fields)
              end
       sum_book_amounts(rows.distinct, keys)
     end

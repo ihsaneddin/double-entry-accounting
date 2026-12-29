@@ -19,7 +19,7 @@ ActiveRecord::Migration.verbose = false
 
 module AccountingHost
   class Application < Rails::Application
-    config.load_defaults 7.0
+    config.load_defaults 8.0
     config.factory_bot.definition_file_paths = [File.expand_path("../factories", __dir__)]
     config.eager_load = false
     config.cache_classes = ENV["ACCOUNTING_TEST_RELOAD"] != "1"

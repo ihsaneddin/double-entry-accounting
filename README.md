@@ -4,12 +4,12 @@ Accounting records complete double-entry movements in PostgreSQL. An Account is 
 
 ## Install in a new host
 
-Use the Rails 7.0 dependency range in the gemspec and Plugins 1.2.0. Add the Plugins source alongside the engine in the host bundle.
+This branch supports Rails 7.2 through 8.x. It requires the refreshed Plugins `v2.0.0` tag at `d28ade5`. If an existing bundle still pins `0fbbcc8`, refresh the Plugins lock and verify its revision. The optional `PLUGINS_PATH` override is for local development.
 
 ```ruby
-gem "plugins", git: "https://github.com/ihsaneddin/rails-engine-plugins.git", tag: "v1.2.0"
+gem "plugins", git: "https://github.com/ihsaneddin/rails-engine-plugins.git", tag: "v2.0.0"
 gem "state_machines-activerecord", git: "https://github.com/ihsaneddin/state_machines-activerecord.git", branch: "rails-7-0-fiber-fix"
-gem "accounting", git: "https://github.com/ihsaneddin/double-entry-accounting.git", tag: "v3.0.0"
+gem "accounting", git: "https://github.com/ihsaneddin/double-entry-accounting.git", tag: "v3.0.0-rails-8"
 ```
 
 ```sh
@@ -149,7 +149,7 @@ movement.metadata.verified_at  # time of verification
 movement.metadata.posted_at    # nil
 ```
 
-A guard taking both a positional splat and keyword options, such as `|*documents, approved:|`, requires the Plugins SmartSend fix. Rails 7 uses the refreshed v1.2.0 revision `4372237`. The Rails 8 package check uses the synchronized Plugins checkout at `d28ade5`, combining the v2.0.0 dispatch fix with the shared engine behavior. The older `90062a6` checkout drops those keywords.
+A guard taking both a positional splat and keyword options, such as `|*documents, approved:|`, requires the Plugins SmartSend fix. Rails 7 uses the refreshed v1.2.0 revision `4372237`. Rails 8 uses the refreshed v2.0.0 tag at `d28ade5`, which includes the dispatch fix and the shared engine behavior.
 
 Use state names as symbols. `north.entries.posted` includes every posted subclass. To select just the literal state, use `with_state(:posted)` or `state?(:posted)`. Transitions publish the declared state name, such as `state.verified`. If the host maps that name to a different stored value, the event carries the stored value in `state`.
 

@@ -1,0 +1,25 @@
+<dl>
+  <% %w[currency from to opening_balance total_debit total_credit balance].each do |key| %>
+    <dt><%= statement.class.human_attribute_name(key) %></dt>
+    <dd><%= statement.data.fetch(key) %></dd>
+  <% end %>
+</dl>
+<table>
+  <thead>
+    <tr>
+      <% %w[reference date description debit credit balance].each do |key| %>
+        <th scope="col"><%= statement.class.human_attribute_name(key) %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% statement.rows.each do |row| %>
+      <tr>
+        <td><%= row.dig("details", "reference") || row["reference_id"] %></td>
+        <% %w[date description debit credit balance].each do |key| %>
+          <td><%= row.fetch(key) %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

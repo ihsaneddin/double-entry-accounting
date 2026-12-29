@@ -1,0 +1,7 @@
+<h1><%= Accounting::Attachment.model_name.human %> <%= @attachment.id %></h1>
+<dl>
+  <% %i[created_at].each do |column| %>
+    <dt><%= Accounting::Attachment.human_attribute_name(column) %></dt>
+    <dd><%= @attachment.public_send(column) %></dd>
+  <% end %>
+</dl>

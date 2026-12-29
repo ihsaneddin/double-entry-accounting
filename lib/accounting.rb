@@ -1,35 +1,39 @@
-require 'sidekiq'
-require "accounting/engine"
-require "accounting/book_keeping"
+# frozen_string_literal: true
+
+require "logger"
+require "rails"
+require "active_record/railtie"
+require "plugins"
+require "state_machines-activerecord"
+require "alba"
+require "after_commit_everywhere"
+require "closure_tree"
+require "ransack"
+require_relative "accounting/version"
+require_relative "accounting/configuration"
+require_relative "accounting/models/decorators"
+require_relative "accounting/engine"
 
 module Accounting
+  autoload :Controllers, "accounting/controllers"
+  autoload :Subscribers, "accounting/subscribers"
+  autoload :Presenters, "accounting/presenters"
+  autoload :Grape, "accounting/grape"
 
-  mattr_accessor :enable_tenancy
-  enable_tenancy = false
-
-  mattr_accessor :tenant_class
-  tenant_class = nil
-
-  mattr_accessor :enable_dynamic_account_name
-  enable_dynamic_account_name = false
-
-  mattr_accessor :enable_asynchronous_balance_insertion
-  mattr_accessor :enable_asynchronous_balance_insertion_queue
-
-  enable_asynchronous_balance_insertion = false
-  enable_asynchronous_balance_insertion_queue = :default
+  mattr_accessor :configuration, default: Configuration
 
   def self.config
-    yield(self)
+    configuration
   end
 
-  def entry tenant: nil, account_type: nil, attrs: {}
-    entry = Accounting::Entry.new({tenant: tenant, account_type: account_type}.merge(attrs))
-    entry.save
-    entry
+  def self.setup(&block)
+    config.setup(&block)
   end
 
+  def self.decorators
+    Models::Decorators
+  end
 end
 
-
-require 'accounting/railtie'
+require_relative "accounting/subscribers"
+require_relative "accounting/railtie"

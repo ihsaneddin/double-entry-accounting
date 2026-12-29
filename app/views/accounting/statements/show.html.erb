@@ -1,0 +1,7 @@
+<h1><%= @statement.number %></h1>
+<p><%= Accounting::Statement.human_attribute_name(:book_id) %> <%= @statement.book_id %></p>
+<% if @statement.movement_statement? %>
+  <%= render "accounting/statements/movements", statement: @statement %>
+<% else %>
+  <pre><%= JSON.pretty_generate(@statement.data) %></pre>
+<% end %>

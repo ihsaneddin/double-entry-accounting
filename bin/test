@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ "${1:-}" == "--package" ]]; then
+  cluster="$(mktemp -d /tmp/accounting-package.XXXXXXXX)"
+  trap 'rm -r -- "$cluster"' EXIT
+  shift
+  gem build accounting.gemspec --output "$cluster/accounting.gem"
+  gem unpack "$cluster/accounting.gem" --target "$cluster/package" >/dev/null
+  export ACCOUNTING_PACKAGE="$(find "$cluster/package" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+  gem specification --ruby "$cluster/accounting.gem" > "$ACCOUNTING_PACKAGE/accounting.gemspec"
+  # Resolve the unpacked package from a separate bundle, outside the source tree.
+  plugins_path="${PLUGINS_PATH:-$(bundle info plugins --path)}"
+  state_machines_path="${STATE_MACHINES_PATH:-$(env -u PLUGINS_PATH bundle info state_machines-activerecord --path)}"
+  export PLUGINS_PATH="$plugins_path" STATE_MACHINES_PATH="$state_machines_path"
+  cat > "$cluster/Gemfile" <<'RUBY'
+source "https://rubygems.org"
+gem "plugins", path: ENV.fetch("PLUGINS_PATH")
+gem "state_machines-activerecord", path: ENV.fetch("STATE_MACHINES_PATH")
+gem "payment_core", path: ENV.fetch("PAYMENT_CORE_PATH") if ENV["PAYMENT_CORE_PATH"]
+gemspec path: ENV.fetch("ACCOUNTING_PACKAGE")
+RUBY
+  cp Gemfile.lock "$cluster/Gemfile.lock"
+  export BUNDLE_GEMFILE="$cluster/Gemfile"
+  bundle lock --local >/dev/null
+fi
+case "${1:-}" in
+  --reload)
+    shift
+    ACCOUNTING_TEST_RELOAD=1 bundle exec rspec spec/integration/reload_spec.rb "$@"
+    ;;
+  --redis)
+    shift
+    ACCOUNTING_TEST_REDIS=1 bundle exec rspec spec/integration/redis_worker_spec.rb "$@"
+    ;;
+  *) bundle exec rspec "$@" ;;
+esac

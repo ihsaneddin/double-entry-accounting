@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+class CreateAccountingTables < ActiveRecord::Migration[<%= ActiveRecord::VERSION::STRING.to_f %>]
+  def change
+    create_table :accounting_books<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :owner, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.references :parent, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.string :name, null: false
+      t.string :code
+      t.string :currency, null: false
+      t.integer :lock_version, default: 0, null: false
+      record_fields(t)
+    end
+
+    create_table :accounting_book_hierarchies, id: false do |t|
+      t.references :ancestor, null: false, index: false, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.references :descendant, null: false, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.integer :generations, null: false
+      t.index [:ancestor_id, :descendant_id, :generations], unique: true, name: :accounting_book_paths
+    end
+
+    create_table :accounting_accounts<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.string :definition_key, index: {unique: true}
+      t.string :name, null: false
+      t.string :code
+      t.boolean :contra, null: false, default: false
+      record_fields(t, type_required: true)
+    end
+
+    create_table :accounting_book_accounts<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :book, null: false, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.references :account, null: false, foreign_key: {to_table: :accounting_accounts}<%= ", type: :uuid" if options[:uuid] %>
+      t.index [:book_id, :account_id], unique: true
+      t.bigint :balance_version, null: false, default: 0
+      record_fields(t)
+    end
+
+    create_table :accounting_entries<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :book, null: false, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.references :reference, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.string :reference_key
+      t.index [:reference_type, :reference_id, :reference_key], unique: true,
+              where: "reference_key IS NOT NULL", name: :index_accounting_entries_on_named_reference
+      t.date :date, null: false
+      t.string :state, null: false
+      t.string :currency, null: false
+      t.text :description
+      t.index [:book_id, :state, :date]
+      t.integer :lock_version, default: 0, null: false
+      record_fields(t)
+    end
+
+    create_table :accounting_amounts<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :reference, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.references :entry, null: false, foreign_key: {to_table: :accounting_entries}<%= ", type: :uuid" if options[:uuid] %>
+      t.references :book_account, foreign_key: {to_table: :accounting_book_accounts}<%= ", type: :uuid" if options[:uuid] %>
+      t.string :currency, null: false
+      t.string :composition_key
+      t.index [:entry_id, :composition_key], unique: true, where: "composition_key IS NOT NULL"
+      t.decimal :amount
+      t.decimal :book_amount
+      t.check_constraint "book_amount > '-Infinity'::numeric AND book_amount < 'Infinity'::numeric"
+      t.string :side
+      t.check_constraint "amount > '-Infinity'::numeric AND amount < 'Infinity'::numeric"
+      t.check_constraint "side IN ('debit', 'credit')"
+      record_fields(t)
+    end
+
+    create_table :accounting_attachments<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :owner, null: false, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      record_fields(t)
+    end
+
+    create_table :accounting_statements<%= ", id: :uuid" if options[:uuid] %> do |t|
+      t.references :consumer, polymorphic: true<%= ", type: :uuid" if options[:uuid] %>
+      t.references :book, null: false, foreign_key: {to_table: :accounting_books}<%= ", type: :uuid" if options[:uuid] %>
+      t.string :number
+      t.jsonb :data, null: false
+      record_fields(t)
+    end
+  end
+
+  private
+
+  def record_fields(table, type_required: false)
+    table.string :type, null: !type_required
+    table.jsonb :metadata, default: {}, null: false
+    table.timestamps
+  end
+end

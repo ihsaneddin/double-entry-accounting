@@ -1,0 +1,32 @@
+<h1><%= t(".title", default: "Book accounts") %></h1>
+<%= form_with url: request.path, method: :get do |form| %>
+  <%= form.label :search %>
+  <%= form.search_field :search, value: params[:search] %>
+  <%= form.submit t("accounting.search", default: "Search") %>
+<% end %>
+<table>
+  <thead>
+    <tr>
+      <% %i[id account_id code name category contra normal_side currency from to balance].each do |column| %>
+        <th scope="col"><%= Accounting::BookAccount.human_attribute_name(column) %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @book_accounts.each do |item| %>
+      <tr>
+        <td><%= link_to item.id, action: :show, book_id: params[:book_id], id: item.id %></td>
+        <td><%= item.account_id %></td>
+        <td><%= item.account.code %></td>
+        <td><%= item.account.name %></td>
+        <td><%= item.account.category %></td>
+        <td><%= item.account.contra? %></td>
+        <td><%= item.account.increases_on_credit? ? "credit" : "debit" %></td>
+        <td><%= item.book.currency %></td>
+        <td><%= item.period.from %></td>
+        <td><%= item.period.to %></td>
+        <td><%= item.period_balance %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

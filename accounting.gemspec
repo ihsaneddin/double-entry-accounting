@@ -1,32 +1,28 @@
-$:.push File.expand_path("lib", __dir__)
+require_relative "lib/accounting/version"
 
-# Maintain your gem's version:
-require "accounting/version"
-
-# Describe your gem and declare its dependencies:
 Gem::Specification.new do |spec|
-  spec.name        = "accounting"
-  spec.version     = Accounting::VERSION
-  spec.authors     = [""]
-  spec.email       = ["ihsaneddin@gmail.com"]
-  spec.homepage    = "https://github.com/ihsaneddin"
-  spec.summary     = "A complete double entry accounting system"
-  spec.description = "A complete double entry accounting system module for Ruby on Rails"
-  spec.license     = "MIT"
-
-  # Prevent pushing this gem to RubyGems.org. To allow pushes either set the 'allowed_push_host'
-  # to allow pushing to a single host or delete this section to allow pushing to any host.
-  if spec.respond_to?(:metadata)
-    spec.metadata["allowed_push_host"] = "Set to 'http://mygemserver.com'"
-  else
-    raise "RubyGems 2.0 or newer is required to protect against " \
-      "public gem pushes."
-  end
-
-  spec.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
-
-  spec.add_dependency "rails", ">= 7.0.0"
-  spec.add_dependency "sidekiq", ">= 6.1.2"
-
-  spec.add_development_dependency "pg"
+  spec.name = "accounting"
+  spec.version = Accounting::VERSION
+  spec.authors = ["Ihsan Eddin"]
+  spec.homepage = "https://github.com/ihsaneddin/double-entry-accounting"
+  spec.summary = "Double-entry accounting models for Rails"
+  spec.license = "MIT"
+  spec.required_ruby_version = ">= 3.0.3"
+  spec.files = Dir["{app,config,lib}/**/*", "MIT-LICENSE", "README.md", "CHANGELOG.md"].select { |path| File.file?(path) }
+  spec.add_dependency "rails", "~> 7.0.2", ">= 7.0.2.2"
+  spec.add_dependency "alba", ">= 3", "< 5"
+  spec.add_dependency "after_commit_everywhere", "~> 1.6"
+  spec.add_dependency "closure_tree", ">= 7.4", "< 10"
+  spec.add_dependency "grape", ">= 1.6.2", "< 3"
+  spec.add_dependency "grape-entity", ">= 0.10.2", "< 2"
+  spec.add_dependency "ransack", ">= 3.1", "< 5"
+  spec.add_dependency "sidekiq", ">= 6.5.12", "< 8"
+  spec.add_dependency "state_machines-activerecord", ">= 0.9", "< 1"
+  spec.add_dependency "store_model", "~> 4.0"
+  spec.add_dependency "pg", "~> 1.5"
+  spec.add_dependency "plugins", "~> 1.2.0"
+  spec.add_development_dependency "pagy", "~> 6.5"
+  spec.add_development_dependency "rspec-rails", "~> 7.1"
+  spec.add_development_dependency "factory_bot_rails", "~> 6.5"
+  spec.add_development_dependency "database_cleaner-active_record", "~> 2.2"
 end

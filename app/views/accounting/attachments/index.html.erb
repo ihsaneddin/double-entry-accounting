@@ -1,0 +1,23 @@
+<h1><%= Accounting::Attachment.model_name.human(count: 2, default: "Attachments") %></h1>
+<%= form_with url: request.path, method: :get do |form| %>
+  <%= form.label :search %>
+  <%= form.search_field :search, value: params[:search] %>
+  <%= form.submit t("accounting.search", default: "Search") %>
+<% end %>
+<table>
+  <thead>
+    <tr>
+      <% %i[id created_at].each do |column| %>
+        <th scope="col"><%= Accounting::Attachment.human_attribute_name(column) %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @attachments.each do |item| %>
+      <tr>
+        <td><%= link_to item.id, action: :show, id: item.id %></td>
+        <td><%= item.created_at %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,27 @@
+<h1><%= t(".title", default: "Entries") %></h1>
+<%= form_with url: request.path, method: :get do |form| %>
+  <%= form.label :search %>
+  <%= form.search_field :search, value: params[:search] %>
+  <%= form.submit t("accounting.search", default: "Search") %>
+<% end %>
+<table>
+  <thead>
+    <tr>
+      <% %i[id book_id date state description currency].each do |column| %>
+        <th scope="col"><%= Accounting::Entry.human_attribute_name(column) %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @entries.each do |item| %>
+      <tr>
+        <td><%= link_to item.id, action: :show, id: item.id %></td>
+        <td><%= item.book_id %></td>
+        <td><%= item.date %></td>
+        <td><%= item.state %></td>
+        <td><%= item.description %></td>
+        <td><%= item.currency %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

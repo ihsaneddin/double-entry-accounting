@@ -1,0 +1,5 @@
+# frozen_string_literal: true
+
+Accounting.setup do |config|
+  config.models.account.definitions_path = Rails.root.join("config/accounting/accounts.yml")
+end

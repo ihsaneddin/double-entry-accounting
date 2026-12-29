@@ -1,0 +1,28 @@
+<h1><%= @entry.description %></h1>
+<p><%= Accounting::Book.model_name.human %> <%= @entry.book_id %></p>
+<time><%= @entry.date %></time>
+<p><%= Accounting::Entry.human_attribute_name(:state) %> <%= @entry.state %></p>
+<p><%= t(@entry.posted? ? ".posted" : ".unposted") %></p>
+<% if @entry.posted_at %>
+  <p><%= Accounting::Entry.human_attribute_name(:posted_at) %> <time><%= @entry.posted_at %></time></p>
+<% end %>
+<table>
+  <caption><%= @entry.book_currency %></caption>
+  <thead>
+    <tr>
+      <% %i[account amount debit credit].each do |attribute| %>
+        <th scope="col"><%= Accounting::Amount.human_attribute_name(attribute) %></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @entry.recorded_amounts.each do |line| %>
+      <tr>
+        <td><%= line.account&.name %></td>
+        <td><%= line.amount %> <%= line.currency %></td>
+        <td><%= line.book_amount if line.debit? %></td>
+        <td><%= line.book_amount if line.credit? %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,19 @@
+accounts:
+  cash:
+    name: Cash
+    type: Accounting::Accounts::Asset
+  accounts_receivable:
+    name: Accounts Receivable
+    type: Accounting::Accounts::Asset
+  accounts_payable:
+    name: Accounts Payable
+    type: Accounting::Accounts::Liability
+  capital:
+    name: Capital
+    type: Accounting::Accounts::Equity
+  revenue:
+    name: Revenue
+    type: Accounting::Accounts::Revenue
+  expense:
+    name: Expense
+    type: Accounting::Accounts::Expense

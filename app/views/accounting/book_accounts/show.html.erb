@@ -1,0 +1,38 @@
+<h1><%= @book_account.account.name %></h1>
+<% account = @book_account.account %>
+<dl>
+  <% {book_id: @book_account.book_id, account_id: account.id, code: account.code,
+      from: @book_account.period.from, to: @book_account.period.to,
+      category: account.category, contra: account.contra,
+      normal_side: (account.increases_on_credit? ? "credit" : "debit"),
+      period_balance: @book_account.period_balance}.each do |attribute, value| %>
+    <dt><%= Accounting::BookAccount.human_attribute_name(attribute) %></dt>
+    <dd><%= value %></dd>
+  <% end %>
+</dl>
+<table>
+  <caption><%= @book_account.book.currency %></caption>
+  <thead>
+    <tr>
+      <% %i[date description].each do |attribute| %>
+        <th scope="col"><%= Accounting::Entry.human_attribute_name(attribute) %></th>
+      <% end %>
+      <% %i[side amount book_amount].each do |attribute| %>
+        <th scope="col"><%= Accounting::Amount.human_attribute_name(attribute) %></th>
+      <% end %>
+      <th scope="col"><%= Accounting::BookAccount.human_attribute_name(:balance) %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @book_account.each_amount_with_balance do |line, balance| %>
+      <tr>
+        <td><%= line.entry.date %></td>
+        <td><%= line.entry.description %></td>
+        <td><%= line.side %></td>
+        <td><%= line.amount %> <%= line.currency %></td>
+        <td><%= line.book_amount %></td>
+        <td><%= balance %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

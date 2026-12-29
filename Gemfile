@@ -1,17 +1,10 @@
-source 'https://rubygems.org'
-git_source(:github) { |repo| "https://github.com/#{repo}.git" }
+source "https://rubygems.org"
 
-# Declare your gem's dependencies in accounting.gemspec.
-# Bundler will treat runtime dependencies like base dependencies, and
-# development dependencies will be added by default to the :development group.
+if ENV["PLUGINS_PATH"]
+  gem "plugins", path: ENV.fetch("PLUGINS_PATH")
+else
+  gem "plugins", git: "https://github.com/ihsaneddin/rails-engine-plugins.git", tag: "v1.2.0"
+end
+gem "state_machines-activerecord", git: "https://github.com/ihsaneddin/state_machines-activerecord.git", branch: "rails-7-0-fiber-fix"
+gem "rake"
 gemspec
-
-# Declare any dependencies that are still in development here instead of in
-# your gemspec. These might include edge Rails or gems from your path or
-# Git. Remember to move these dependencies to your gemspec before releasing
-# your gem to rubygems.org.
-
-# To use a debugger
-# gem 'byebug', group: [:development, :test]
-
-gem  'sidekiq'

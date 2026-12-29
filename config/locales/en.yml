@@ -1,7 +1,28 @@
 en:
   accounting:
-    validation:
+    entries:
+      show:
+        posted: "Included in balances"
+        unposted: "Excluded from balances"
+  activerecord:
+    attributes:
+      accounting/amount:
+        amount: "Original amount"
+    errors:
       messages:
-        invalid_debit_and_credit_amounts: "The credit and debit amounts are not equal"
-        debit_is_required: "Entry must have at least one debit amount"
-        credit_is_required: "Entry must have at least one credit amount"
+        unsaved_book: "must be saved before recording entries"
+        currency_changed: "currency changed. Reload the book and check the amounts"
+        owns_accounting_books: "Reassign the accounting books before removing their owner"
+        referenced_by_accounting_amounts: "Accounting amounts still reference this record"
+        referenced_by_accounting_entries: "Accounting entries still reference this record"
+        consumes_accounting_statements: "A retained statement identifies this consumer"
+        statement_retained: "A retained statement cannot be deleted"
+        position_retained: "An established book account cannot be deleted"
+        default_account_retained: "A configured account cannot be deleted"
+        book_retained: "An accounting book cannot be deleted"
+        closed_membership: "would change which entries are included in a closed period"
+        closed: "falls in a closed period"
+        unbalanced: "Debit and credit totals must match in the book currency"
+        wrong_book: "must belong to the entry's book"
+        incomplete_entry: "Save the complete entry with all its amounts"
+        fixed: "cannot be reassigned"
